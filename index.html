@@ -312,7 +312,67 @@ async function uploadResource(){
  el("resourceTitle").value="";el("resourceSubject").value="";el("resourceFile").value="";
  msg("resourceMsg","Resource upload ho gaya.","success");loadResources();
 }
+
 async function loadResources(){
+
+ const {data,error}=await db
+ .from("course_resources")
+ .select("id,title,file_path,created_at")
+ .order("created_at",{ascending:false});
+
+ if(error){
+  el("resourceList").innerHTML=
+  `<p class="error">${escapeHtml(error.message)}</p>`;
+  return;
+ }
+
+ if(!data || data.length===0){
+  el("resourceList").innerHTML=
+  "<p>Abhi koi resource upload nahi hua.</p>";
+  return;
+ }
+
+ const html=await Promise.all(data.map(async r=>{
+
+  const {data:link,error:linkError}=await db
+  .storage.from(BUCKET)
+  .createSignedUrl(r.file_path,3600);
+
+  if(linkError){
+   return `<div class="item">
+   <h3>${escapeHtml(r.title)}</h3>
+   <p class="error">${escapeHtml(linkError.message)}</p>
+   </div>`;
+  }
+
+  const url=link.signedUrl;
+  const video=/\.(mp4|webm|ogg|mov|m4v)$/i.test(r.file_path);
+
+  return `<div class="item">
+   <h3>${escapeHtml(r.title)}</h3>
+   <p class="muted">${dateText(r.created_at)}</p>
+
+   ${video
+    ? `<video controls playsinline
+       style="width:100%;max-height:380px"
+       src="${escapeHtml(url)}"></video>`
+    : `<a href="${escapeHtml(url)}"
+       target="_blank" rel="noopener">
+       Open / Download PDF</a>`
+   }
+
+   ${isAdmin()
+    ? `<p><button class="danger"
+       onclick="deleteResource('${r.id}',
+       '${encodeURIComponent(r.file_path)}')">
+       Delete Resource</button></p>`
+    : ""}
+  </div>`;
+ }));
+
+ el("resourceList").innerHTML=html.join("");
+}
+
  const {data,error}=await db.from("course_resources").select("id,title,file_path,created_at").order("created_at",{ascending:false});
  if(error)return el("resourceList").innerHTML=`<p class="error">${escapeHtml(error.message)}</p>`;
  if(!data?.length){el("resourceList").innerHTML="<p>Abhi koi resource upload nahi hua.</p>";return}
