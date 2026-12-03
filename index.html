@@ -275,4 +275,108 @@ async function submitQuiz(event){
  const keyMap=new Map((keyRows||[]).map(q=>[q.id,q.correct_answer]));
  activeQuestions.forEach(q=>{const selected=form.get("answer_"+q.id);answers[q.id]=selected;if(selected===keyMap.get(q.id))score++});
  const total=activeQuestions.length,percentage=Math.round(score/total*100);
- const {error}=a
+ const {error}=await db.from("quiz_attempts").insert({quiz_id:activeQuiz.id,student_id:currentUser.id,score,answers});
+ if(error){
+  if(btn)btn.disabled=false;
+  if(error.code==="23505")alert("Aap yeh quiz pehle hi submit kar chuke hain.");
+  else alert("Submission error: "+error.message);
+  return;
+ }
+ el("takeQuizBox").classList.add("hidden");el("studentQuizResult").classList.remove("hidden");
+ el("studentQuizResult").innerHTML=`<div class="item"><h3>Quiz Result</h3><p><strong>Score:</strong> ${score} / ${total}</p><p><strong>Percentage:</strong> ${percentage}%</p>
+ ${activeQuestions.map((q,i)=>{const opts=typeof q.options==="string"?JSON.parse(q.options):q.options;const chosen=answers[q.id],correct=keyMap.get(q.id);return `<div class="question"><strong>${i+1}. ${escapeHtml(q.question_text)}</strong><p>Your answer: ${chosen?escapeHtml(chosen+". "+opts?.[chosen]):"Not answered"}</p><p class="success">Correct answer: ${escapeHtml(correct+". "+opts?.[correct])}</p></div>`}).join("")}</div>
+ <button type="button" onclick="loadStudentQuizzes()">Back to Quizzes</button>`;
+ activeQuiz=null;activeQuestions=[];await loadMyResults();
+}
+async function loadMyResults(){
+ const {data,error}=await db.from("quiz_attempts").select("id,quiz_id,score,completed_at,quizzes(title,subject)").eq("student_id",currentUser.id).order("completed_at",{ascending:false});
+ if(error){el("myResults").innerHTML=`<p class="error">${escapeHtml(error.message)}</p>`;return}
+ if(!data?.length){el("myResults").innerHTML="<p>Abhi koi quiz result nahi hai.</p>";return}
+ el("myResults").innerHTML=data.map(a=>`<div class="item"><h3>${escapeHtml(a.quizzes?.title||"Quiz")}</h3><p>${escapeHtml(a.quizzes?.subject||"")}</p><strong>Score: ${escapeHtml(a.score)}</strong><p class="muted">${dateText(a.completed_at)}</p></div>`).join("");
+}
+async function loadAdminData(){await loadAdminQuizzes();await loadAdminReports()}
+async function loadAdminQuizzes(){
+ const {data,error}=await db.from("quizzes").select("id,title,subject,is_published,starts_at,ends_at").order("created_at",{ascending:false});
+ if(error){el("adminQuizList").innerHTML=`<p class="error">${escapeHtml(error.message)}</p>`;return}
+ el("adminQuizList").innerHTML=(data||[]).map(q=>`<div class="item"><h3>${escapeHtml(q.title)}</h3><p>${escapeHtml(q.subject)} · ${q.is_published?"Published":"Draft"}</p><p class="muted">${dateText(q.starts_at)} — ${dateText(q.ends_at)}</p><div class="actions"><button class="light" type="button" onclick="togglePublish('${q.id}',${!q.is_published})">${q.is_published?"Unpublish":"Publish"}</button><button class="danger" type="button" onclick="deleteQuiz('${q.id}')">Delete</button></div></div>`).join("")||"<p>No quizzes yet.</p>";
+}
+async function togglePublish(id,value){const {error}=await db.from("quizzes").update({is_published:value}).eq("id",id);if(error)alert(error.message);else loadAdminQuizzes()}
+async function deleteQuiz(id){
+ if(!confirm("Kya aap is quiz aur iske questions ko delete karna chahti hain?"))return;
+ const {error}=await db.from("quizzes").delete().eq("id",id);if(error)alert(error.message);else loadAdminData();
+}
+async function loadAdminReports(){
+ const {data,error}=await db.from("quiz_attempts").select("id,quiz_id,student_id,score,completed_at,profiles(full_name,email),quizzes(title,subject)").order("completed_at",{ascending:false});
+ if(error){el("adminReports").innerHTML=`<p class="error">${escapeHtml(error.message)}</p>`;return}
+ if(!data?.length){el("adminReports").innerHTML="<p>Abhi koi student submission nahi hai.</p>";return}
+ el("adminReports").innerHTML=`<div style="overflow-x:auto"><table><thead><tr><th>Student</th><th>Email</th><th>Quiz</th><th>Score</th><th>Submitted</th></tr></thead><tbody>${data.map(a=>`<tr><td>${escapeHtml(a.profiles?.full_name||"Student")}</td><td>${escapeHtml(a.profiles?.email||"")}</td><td>${escapeHtml(a.quizzes?.title||"Quiz")}</td><td>${escapeHtml(a.score)}</td><td>${dateText(a.completed_at)}</td></tr>`).join("")}</tbody></table></div>`;
+}
+
+async function uploadResource(){
+ if(!isAdmin())return;
+ const title=el("resourceTitle").value.trim(),subject=el("resourceSubject").value,file=el("resourceFile").files[0];
+ if(!title||!file)return msg("resourceMsg","Title aur file select karein.","error");
+ const isPdf=file.type==="application/pdf"||file.name.toLowerCase().endsWith(".pdf");
+ const isVideo=file.type.startsWith("video/");
+ if(!isPdf&&!isVideo)return msg("resourceMsg","Sirf PDF ya video file upload karein.","error");
+ const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_"),path=`${Date.now()}_${safeName}`;
+ msg("resourceMsg","Uploading...");
+ const {error:upError}=await db.storage.from(BUCKET).upload(path,file,{upsert:false,contentType:file.type});
+ if(upError)return msg("resourceMsg","Upload error: "+upError.message,"error");
+ const storedTitle=`[${subject}] ${title}`;
+ const {error:rowError}=await db.from("course_resources").insert({title:storedTitle,file_path:path});
+ if(rowError){await db.storage.from(BUCKET).remove([path]);return msg("resourceMsg","Database error: "+rowError.message,"error")}
+ el("resourceTitle").value="";el("resourceFile").value="";
+ msg("resourceMsg","Resource upload ho gaya.","success");await loadResources();
+}
+function resourceSubjectFromTitle(title){
+ const m=String(title||"").match(/^\[([^\]]+)\]\s*/);
+ return m?m[1]:"Course Resource";
+}
+function cleanResourceTitle(title){return String(title||"").replace(/^\[[^\]]+\]\s*/,"")}
+async function openResource(path,title){
+ const {data,error}=await db.storage.from(BUCKET).createSignedUrl(path,3600);
+ if(error){alert("File open error: "+error.message+" — Storage bucket aur policies check karein.");return}
+ const url=data.signedUrl,isPdf=String(title).toLowerCase().includes(".pdf")||url.toLowerCase().includes(".pdf");
+ el("resourceViewer").classList.remove("hidden");
+ el("resourceViewer").innerHTML=isPdf
+  ?`<div class="item"><div class="topline"><strong>${escapeHtml(cleanResourceTitle(title))}</strong><div><a href="${escapeHtml(url)}" target="_blank" rel="noopener">Open in new tab</a> · <a href="${escapeHtml(url)}" download>Download</a></div></div><iframe class="resource-preview" src="${escapeHtml(url)}" title="PDF viewer"></iframe></div>`
+  :`<div class="item"><div class="topline"><strong>${escapeHtml(cleanResourceTitle(title))}</strong><a href="${escapeHtml(url)}" target="_blank" rel="noopener">Open video separately</a></div><video controls playsinline src="${escapeHtml(url)}"></video></div>`;
+ el("resourceViewer").scrollIntoView({behavior:"smooth",block:"start"});
+}
+async function deleteResource(id,encodedPath){
+ if(!isAdmin())return;
+ if(!confirm("Kya aap yeh resource delete karna chahti hain?"))return;
+ const path=decodeURIComponent(encodedPath);
+ const {error:rowError}=await db.from("course_resources").delete().eq("id",id);
+ if(rowError)return alert("Database delete error: "+rowError.message);
+ const {error:storageError}=await db.storage.from(BUCKET).remove([path]);
+ if(storageError)alert("Database se resource delete ho gaya, lekin storage file delete nahi hui: "+storageError.message);
+ await loadResources();
+}
+async function loadResources(){
+ el("resourceViewer").classList.add("hidden");el("resourceViewer").innerHTML="";
+ el("resourceList").innerHTML="<p class='muted'>Loading resources...</p>";
+ const {data,error}=await db.from("course_resources").select("id,title,file_path,created_at").order("created_at",{ascending:false});
+ if(error){el("resourceList").innerHTML=`<p class="error">${escapeHtml(error.message)}</p>`;return}
+ if(!data?.length){el("resourceList").innerHTML="<p>Abhi koi PDF ya video upload nahi hui.</p>";return}
+ el("resourceList").innerHTML=data.map(r=>{
+  const subject=resourceSubjectFromTitle(r.title),title=cleanResourceTitle(r.title),path=encodeURIComponent(r.file_path);
+  const isVideo=/\.(mp4|webm|ogg|mov|m4v)$/i.test(r.file_path||"");
+  return `<div class="item"><h3>${escapeHtml(title)}</h3><span class="tag">${escapeHtml(subject)}</span><p class="muted">${isVideo?"Video":"PDF"} · ${dateText(r.created_at)}</p><div class="actions"><button type="button" onclick="openResource(decodeURIComponent('${path}'),'${escapeHtml(r.file_path)}')">${isVideo?"Play Video":"Open PDF"}</button>${isAdmin()?`<button class="danger" type="button" onclick="deleteResource('${r.id}','${path}')">Delete</button>`:""}</div></div>`;
+ }).join("");
+}
+
+db.auth.onAuthStateChange((event,session)=>{
+ if(event==="PASSWORD_RECOVERY")showAuth("resetPanel");
+});
+(async()=>{
+ const {data:{session}}=await db.auth.getSession();
+ if(session)await loadDashboard();
+ if(location.hash.includes("type=recovery"))showAuth("resetPanel");
+ if(getQuestionBoxes().length===0)addQuestion();
+})();
+</script>
+</body>
+</html>
+
