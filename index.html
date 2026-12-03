@@ -26,6 +26,8 @@ button.gold{background:var(--gold);color:#172033}button.light{background:#e8edf3
 .actions{display:flex;gap:6px;flex-wrap:wrap}.topline{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
 table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px;border-bottom:1px solid #e5e7eb;text-align:right;vertical-align:top}
 .password-wrap{display:flex;gap:6px}.password-wrap input{flex:1}.password-wrap button{margin:0;min-width:48px}
+.resource-preview{width:100%;height:65vh;border:1px solid #ddd;border-radius:8px;margin-top:10px}
+video{width:100%;max-height:480px;background:#111;border-radius:8px;margin-top:10px}
 @media(max-width:650px){.row{grid-template-columns:1fr}.panel{padding:13px}header h1{font-size:21px}table{font-size:12px}}
 </style>
 </head>
@@ -37,9 +39,9 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px;borde
     <h2>Login / لاگ اِن</h2>
     <div class="field"><label>Email</label><input id="loginEmail" type="email" autocomplete="username" placeholder="Email address"></div>
     <div class="field"><label>Password</label><div class="password-wrap"><input id="loginPassword" type="password" autocomplete="current-password" placeholder="Password"><button class="light" type="button" onclick="togglePassword('loginPassword',this)">Show</button></div></div>
-    <button onclick="login()">Login</button>
-    <button class="light" onclick="showAuth('registerPanel')">Student Registration</button>
-    <button class="light" onclick="showAuth('forgotPanel')">Forgot Password?</button>
+    <button type="button" onclick="login()">Login</button>
+    <button class="light" type="button" onclick="showAuth('registerPanel')">Student Registration</button>
+    <button class="light" type="button" onclick="showAuth('forgotPanel')">Forgot Password?</button>
     <p id="loginMsg" class="muted"></p>
   </section>
   <section class="panel hidden" id="registerPanel">
@@ -47,27 +49,27 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px;borde
     <label>Full Name</label><input id="regName" autocomplete="name">
     <label>Email</label><input id="regEmail" type="email" autocomplete="email">
     <label>Password</label><div class="password-wrap"><input id="regPassword" type="password" autocomplete="new-password"><button type="button" class="light" onclick="togglePassword('regPassword',this)">Show</button></div>
-    <button onclick="registerStudent()">Register</button><button class="light" onclick="showAuth('loginPanel')">Back to Login</button>
+    <button type="button" onclick="registerStudent()">Register</button><button class="light" type="button" onclick="showAuth('loginPanel')">Back to Login</button>
     <p id="regMsg" class="muted"></p>
   </section>
   <section class="panel hidden" id="forgotPanel">
     <h2>Reset Password</h2><label>Registered Email</label><input id="forgotEmail" type="email">
-    <button onclick="sendReset()">Send Reset Link</button><button class="light" onclick="showAuth('loginPanel')">Back</button><p id="forgotMsg" class="muted"></p>
+    <button type="button" onclick="sendReset()">Send Reset Link</button><button class="light" type="button" onclick="showAuth('loginPanel')">Back</button><p id="forgotMsg" class="muted"></p>
   </section>
   <section class="panel hidden" id="resetPanel">
     <h2>Set New Password</h2><label>New Password</label><div class="password-wrap"><input id="newPassword" type="password"><button class="light" type="button" onclick="togglePassword('newPassword',this)">Show</button></div>
-    <button onclick="updatePassword()">Update Password</button><p id="resetMsg" class="muted"></p>
+    <button type="button" onclick="updatePassword()">Update Password</button><p id="resetMsg" class="muted"></p>
   </section>
 </div>
 
 <div id="appArea" class="hidden">
-  <div class="panel topline"><div><strong id="welcomeName"></strong><div class="muted" id="roleLabel"></div></div><button class="danger" onclick="logout()">Logout</button></div>
+  <div class="panel topline"><div><strong id="welcomeName"></strong><div class="muted" id="roleLabel"></div></div><button class="danger" type="button" onclick="logout()">Logout</button></div>
   <nav class="nav">
-    <button onclick="showSection('homeSection')">Home</button>
-    <button onclick="showSection('resourcesSection')">PDF / Videos</button>
-    <button onclick="showSection('quizzesSection')">Quizzes</button>
-    <button onclick="showSection('resultsSection')">My Results</button>
-    <button id="adminNav" class="hidden" onclick="showSection('adminSection')">Admin Panel</button>
+    <button type="button" onclick="showSection('homeSection')">Home</button>
+    <button type="button" onclick="showSection('resourcesSection')">PDF / Videos</button>
+    <button type="button" onclick="showSection('quizzesSection')">Quizzes</button>
+    <button type="button" onclick="showSection('resultsSection')">My Results</button>
+    <button id="adminNav" class="hidden" type="button" onclick="showSection('adminSection')">Admin Panel</button>
   </nav>
 
   <section id="homeSection" class="panel">
@@ -80,11 +82,12 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px;borde
     <div id="resourceAdmin" class="notice hidden">
       <h3>Upload PDF / Video</h3>
       <label>Title</label><input id="resourceTitle" placeholder="Resource title">
-      <label>Subject</label><input id="resourceSubject" placeholder="Aqeedah / Fiqh">
-      <label>File (PDF or Video)</label><input id="resourceFile" type="file" accept=".pdf,video/*">
-      <button onclick="uploadResource()">Upload Resource</button><p id="resourceMsg" class="muted"></p>
+      <label>Subject</label><select id="resourceSubject"><option value="Aqeedah">Aqeedah</option><option value="Fiqh">Fiqh</option><option value="Tafseer">Tafseer</option><option value="Other">Other</option></select>
+      <label>File (PDF or Video)</label><input id="resourceFile" type="file" accept=".pdf,video/mp4,video/webm,video/ogg,application/pdf">
+      <button type="button" onclick="uploadResource()">Upload Resource</button><p id="resourceMsg" class="muted"></p>
     </div>
     <div id="resourceList"></div>
+    <div id="resourceViewer" class="hidden"></div>
   </section>
 
   <section id="quizzesSection" class="panel hidden">
@@ -111,7 +114,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px;borde
       </div>
       <p class="muted">Quiz sirf muqarrar start aur end date/time ke darmiyan available hoga.</p>
       <div id="questionBuilder"></div>
-      <div class="actions"><button class="light" onclick="addQuestion()">+ Add Question</button><button class="gold" onclick="saveQuiz(false)">Save Draft</button><button onclick="saveQuiz(true)">Publish Quiz</button></div>
+      <div class="actions"><button class="light" type="button" onclick="addQuestion()">+ Add Question</button><button class="gold" type="button" onclick="saveQuiz(false)">Save Draft</button><button type="button" onclick="saveQuiz(true)">Publish Quiz</button></div>
       <p id="quizAdminMsg" class="muted"></p>
     </div>
     <h3>Manage Quizzes</h3><div id="adminQuizList"></div>
@@ -126,17 +129,22 @@ const SUPABASE_KEY = "sb_publishable_6XuyNg8XOIEd2UmjLIG7Yw_4ohvWgNC";
 const BUCKET = "Darul_huda_lil_nisa";
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-let currentUser = null, currentProfile = null, activeQuiz = null, activeQuestions = [];
-let questionCount = 0;
+let currentUser=null,currentProfile=null,activeQuiz=null,activeQuestions=[],questionCount=0;
 
 function el(id){return document.getElementById(id)}
 function msg(id,text,cls="muted"){const x=el(id);if(x){x.textContent=text;x.className=cls}}
 function escapeHtml(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function togglePassword(id,btn){const x=el(id);if(!x)return;x.type=x.type==="password"?"text":"password";btn.textContent=x.type==="password"?"Show":"Hide"}
 function showAuth(id){["loginPanel","registerPanel","forgotPanel","resetPanel"].forEach(x=>el(x).classList.add("hidden"));el(id).classList.remove("hidden")}
-function showSection(id){["homeSection","resourcesSection","quizzesSection","resultsSection","adminSection"].forEach(x=>el(x).classList.add("hidden"));el(id).classList.remove("hidden");if(id==="resourcesSection")loadResources();if(id==="quizzesSection")loadStudentQuizzes();if(id==="resultsSection")loadMyResults();if(id==="adminSection"&&isAdmin())loadAdminData()}
 function isAdmin(){return currentProfile?.role==="admin"}
-
+function showSection(id){
+ ["homeSection","resourcesSection","quizzesSection","resultsSection","adminSection"].forEach(x=>el(x).classList.add("hidden"));
+ el(id).classList.remove("hidden");
+ if(id==="resourcesSection")loadResources();
+ if(id==="quizzesSection")loadStudentQuizzes();
+ if(id==="resultsSection")loadMyResults();
+ if(id==="adminSection"&&isAdmin())loadAdminData();
+}
 async function login(){
  msg("loginMsg","Logging in...");
  const email=el("loginEmail").value.trim(),password=el("loginPassword").value;
@@ -151,10 +159,10 @@ async function registerStudent(){
  msg("regMsg","Registering...");
  const {data,error}=await db.auth.signUp({email,password,options:{data:{full_name}}});
  if(error)return msg("regMsg",error.message,"error");
- if(data.user && data.session){
-   const {error:profileError}=await db.from("profiles").upsert({id:data.user.id,full_name,email,role:"student"},{onConflict:"id"});
-   if(profileError) return msg("regMsg","Account ban gaya, lekin profile save nahi hui: "+profileError.message,"error");
-   await loadDashboard();
+ if(data.user&&data.session){
+  const {error:profileError}=await db.from("profiles").upsert({id:data.user.id,full_name,email,role:"student"},{onConflict:"id"});
+  if(profileError)return msg("regMsg","Account ban gaya, lekin profile save nahi hui: "+profileError.message,"error");
+  await loadDashboard();
  }else msg("regMsg","Registration request ho gayi. Email confirmation link check karein; phir login karein.","success");
 }
 async function sendReset(){
@@ -167,9 +175,13 @@ async function updatePassword(){
  const {error}=await db.auth.updateUser({password});
  msg("resetMsg",error?error.message:"Password update ho gaya. Ab login karein.",error?"error":"success");
 }
-async function logout(){await db.auth.signOut();currentUser=null;currentProfile=null;el("appArea").classList.add("hidden");el("authArea").classList.remove("hidden");showAuth("loginPanel")}
+async function logout(){
+ await db.auth.signOut();currentUser=null;currentProfile=null;
+ el("appArea").classList.add("hidden");el("authArea").classList.remove("hidden");showAuth("loginPanel");
+}
 async function loadDashboard(){
- const {data:{user}}=await db.auth.getUser();if(!user)return;
+ const {data:{user},error:userError}=await db.auth.getUser();
+ if(userError||!user)return;
  currentUser=user;
  const {data:profile,error}=await db.from("profiles").select("id,full_name,role,email").eq("id",user.id).maybeSingle();
  if(error){alert("Profile load error: "+error.message);return}
@@ -184,15 +196,15 @@ async function loadDashboard(){
  if(isAdmin())loadAdminData();
 }
 function localDateTimeToISO(date,time){if(!date||!time)return null;return new Date(date+"T"+time).toISOString()}
+function dateText(value){return value?new Date(value).toLocaleString():"—"}
 
 function addQuestion(){
  questionCount++;const n=questionCount;
  const box=document.createElement("div");box.className="item";box.id="qbox"+n;
  box.innerHTML=`<div class="topline"><h3>Question ${n}</h3><button class="danger" type="button" onclick="el('qbox${n}').remove()">Remove</button></div>
  <label>Question Text</label><textarea id="qtext${n}"></textarea>
- <div class="row">
- ${["A","B","C","D"].map((k)=>`<div><label>Option ${k}</label><input id="q${k}${n}"></div>`).join("")}
- </div><label>Correct Option</label><select id="qcorrect${n}"><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>`;
+ <div class="row">${["A","B","C","D"].map(k=>`<div><label>Option ${k}</label><input id="q${k}${n}"></div>`).join("")}</div>
+ <label>Correct Option</label><select id="qcorrect${n}"><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>`;
  el("questionBuilder").appendChild(box);
 }
 function getQuestionBoxes(){return [...el("questionBuilder").children]}
@@ -215,27 +227,25 @@ async function saveQuiz(publish){
  msg("quizAdminMsg","Saving...");
  const {data:quiz,error}=await db.from("quizzes").insert({title,subject,is_published:publish,starts_at,ends_at}).select().single();
  if(error)return msg("quizAdminMsg","Quiz save error: "+error.message,"error");
- const rows=qs.map(q=>({...q,quiz_id:quiz.id}));
- const {error:qError}=await db.from("quiz_questions").insert(rows);
+ const {error:qError}=await db.from("quiz_questions").insert(qs.map(q=>({...q,quiz_id:quiz.id})));
  if(qError){await db.from("quizzes").delete().eq("id",quiz.id);return msg("quizAdminMsg","Questions save error: "+qError.message,"error")}
- el("quizTitle").value="";el("quizSubject").value="";el("quizStartDate").value="";el("quizStartTime").value="";el("quizEndDate").value="";el("quizEndTime").value="";el("questionBuilder").innerHTML="";
+ ["quizTitle","quizSubject","quizStartDate","quizStartTime","quizEndDate","quizEndTime"].forEach(id=>el(id).value="");
+ el("questionBuilder").innerHTML="";
  msg("quizAdminMsg",publish?"Quiz publish ho gaya.":"Quiz draft save ho gaya.","success");
  await loadAdminData();
 }
-function dateText(value){return value?new Date(value).toLocaleString():"—"}
 async function loadStudentQuizzes(){
  el("takeQuizBox").classList.add("hidden");el("studentQuizResult").classList.add("hidden");
  const {data:quizzes,error}=await db.from("quizzes").select("id,title,subject,is_published,starts_at,ends_at,created_at").eq("is_published",true).order("created_at",{ascending:false});
- if(error)return el("quizList").innerHTML=`<p class="error">${escapeHtml(error.message)}</p>`;
+ if(error){el("quizList").innerHTML=`<p class="error">${escapeHtml(error.message)}</p>`;return}
  if(!quizzes?.length){el("quizList").innerHTML="<p>Filhaal koi published quiz nahi hai.</p>";return}
  const {data:attempts,error:aError}=await db.from("quiz_attempts").select("quiz_id,score,completed_at").eq("student_id",currentUser.id);
- if(aError)return el("quizList").innerHTML=`<p class="error">${escapeHtml(aError.message)}</p>`;
- const attempted=new Map((attempts||[]).map(a=>[a.quiz_id,a]));
- const now=Date.now();
+ if(aError){el("quizList").innerHTML=`<p class="error">${escapeHtml(aError.message)}</p>`;return}
+ const attempted=new Map((attempts||[]).map(a=>[a.quiz_id,a])),now=Date.now();
  el("quizList").innerHTML=quizzes.map(q=>{
   const a=attempted.get(q.id),start=q.starts_at?new Date(q.starts_at).getTime():0,end=q.ends_at?new Date(q.ends_at).getTime():Infinity;
-  const open=now>=start&&now<=end, status=a?"Already submitted":now<start?"Not started":now>end?"Closed":"Available";
-  const action=a?`<span class="success">Submitted — Score: ${a.score}</span>`:open?`<button onclick="startQuiz('${q.id}')">Start Quiz</button>`:`<span class="muted">${status}</span>`;
+  const open=now>=start&&now<=end,status=now<start?"Not started":now>end?"Closed":"Available";
+  const action=a?`<span class="success">Submitted — Score: ${escapeHtml(a.score)}</span>`:open?`<button type="button" onclick="startQuiz('${q.id}')">Start Quiz</button>`:`<span class="muted">${status}</span>`;
   return `<div class="item"><h3>${escapeHtml(q.title)}</h3><span class="tag">${escapeHtml(q.subject)}</span><p class="muted">Starts: ${dateText(q.starts_at)}<br>Ends: ${dateText(q.ends_at)}</p>${action}</div>`;
  }).join("");
 }
@@ -243,98 +253,26 @@ async function startQuiz(quizId){
  const {data:quiz,error}=await db.from("quizzes").select("id,title,subject,is_published,starts_at,ends_at").eq("id",quizId).single();
  if(error)return alert(error.message);
  const now=Date.now();if(!quiz.is_published||now<new Date(quiz.starts_at).getTime()||now>new Date(quiz.ends_at).getTime())return alert("Yeh quiz is waqt available nahi hai.");
- const {data:existing}=await db.from("quiz_attempts").select("id").eq("quiz_id",quizId).eq("student_id",currentUser.id).maybeSingle();
+ const {data:existing,error:attemptError}=await db.from("quiz_attempts").select("id").eq("quiz_id",quizId).eq("student_id",currentUser.id).maybeSingle();
+ if(attemptError)return alert(attemptError.message);
  if(existing)return alert("Aap yeh quiz pehle submit kar chuke hain.");
- const {data:questions,error:qError}=await db.from("quiz_questions").select("id,question_text,options,correct_answer").eq("quiz_id",quizId);
+ const {data:questions,error:qError}=await db.from("quiz_questions").select("id,question_text,options").eq("quiz_id",quizId);
  if(qError)return alert(qError.message);if(!questions?.length)return alert("Is quiz mein questions nahi hain.");
  activeQuiz=quiz;activeQuestions=questions;
- el("studentQuizResult").classList.add("hidden");
- el("takeQuizBox").classList.remove("hidden");
+ el("studentQuizResult").classList.add("hidden");el("takeQuizBox").classList.remove("hidden");
  el("takeQuizBox").innerHTML=`<h3>${escapeHtml(quiz.title)}</h3><p class="muted">${escapeHtml(quiz.subject)}</p>
  <form id="quizAnswerForm" onsubmit="submitQuiz(event)">${questions.map((q,i)=>{
- const opts=typeof q.options==="string"?JSON.parse(q.options):q.options;
- return `<div class="question"><strong>${i+1}. ${escapeHtml(q.question_text)}</strong>${["A","B","C","D"].map(k=>`<label class="option"><input type="radio" name="answer_${q.id}" value="${k}" required> ${k}. ${escapeHtml(opts?.[k]??"")}</label>`).join("")}</div>`;
+  const opts=typeof q.options==="string"?JSON.parse(q.options):q.options;
+  return `<div class="question"><strong>${i+1}. ${escapeHtml(q.question_text)}</strong>${["A","B","C","D"].map(k=>`<label class="option"><input type="radio" name="answer_${q.id}" value="${k}" required> ${k}. ${escapeHtml(opts?.[k]??"")}</label>`).join("")}</div>`;
  }).join("")}<button type="submit">Submit Quiz</button></form>`;
 }
 async function submitQuiz(event){
  event.preventDefault();if(!activeQuiz||!currentUser)return;
  const btn=event.submitter;if(btn)btn.disabled=true;
  const form=new FormData(event.target),answers={};let score=0;
- activeQuestions.forEach(q=>{const selected=form.get("answer_"+q.id);answers[q.id]=selected;if(selected===q.correct_answer)score++});
+ const {data:keyRows,error:keyError}=await db.from("quiz_questions").select("id,correct_answer").eq("quiz_id",activeQuiz.id);
+ if(keyError){if(btn)btn.disabled=false;return alert("Answer key load error: "+keyError.message)}
+ const keyMap=new Map((keyRows||[]).map(q=>[q.id,q.correct_answer]));
+ activeQuestions.forEach(q=>{const selected=form.get("answer_"+q.id);answers[q.id]=selected;if(selected===keyMap.get(q.id))score++});
  const total=activeQuestions.length,percentage=Math.round(score/total*100);
- const {error}=await db.from("quiz_attempts").insert({quiz_id:activeQuiz.id,student_id:currentUser.id,score,answers});
- if(error){
-  if(btn)btn.disabled=false;
-  if(error.code==="23505")alert("Aap yeh quiz pehle hi submit kar chuke hain.");
-  else alert("Submission error: "+error.message);
-  return;
- }
- el("takeQuizBox").classList.add("hidden");
- el("studentQuizResult").classList.remove("hidden");
- el("studentQuizResult").innerHTML=`<div class="item"><h3>Quiz Result</h3><p><strong>Score:</strong> ${score} / ${total}</p><p><strong>Percentage:</strong> ${percentage}%</p>
- ${activeQuestions.map((q,i)=>{const opts=typeof q.options==="string"?JSON.parse(q.options):q.options;const chosen=answers[q.id];return `<div class="question"><strong>${i+1}. ${escapeHtml(q.question_text)}</strong><p>Your answer: ${chosen?escapeHtml(chosen+". "+opts?.[chosen]):"Not answered"}</p><p class="success">Correct answer: ${escapeHtml(q.correct_answer+". "+opts?.[q.correct_answer])}</p></div>`}).join("")}</div>
- <button onclick="loadStudentQuizzes()">Back to Quizzes</button>`;
- activeQuiz=null;activeQuestions=[];await loadMyResults();
-}
-async function loadMyResults(){
- const {data,error}=await db.from("quiz_attempts").select("id,quiz_id,score,completed_at,quizzes(title,subject)").eq("student_id",currentUser.id).order("completed_at",{ascending:false});
- if(error)return el("myResults").innerHTML=`<p class="error">${escapeHtml(error.message)}</p>`;
- if(!data?.length){el("myResults").innerHTML="<p>Abhi koi quiz result nahi hai.</p>";return}
- el("myResults").innerHTML=data.map(a=>`<div class="item"><h3>${escapeHtml(a.quizzes?.title||"Quiz")}</h3><p>${escapeHtml(a.quizzes?.subject||"")}</p><strong>Score: ${a.score}</strong><p class="muted">${dateText(a.completed_at)}</p></div>`).join("");
-}
-async function loadAdminData(){await loadAdminQuizzes();await loadAdminReports()}
-async function loadAdminQuizzes(){
- const {data,error}=await db.from("quizzes").select("id,title,subject,is_published,starts_at,ends_at").order("created_at",{ascending:false});
- if(error)return el("adminQuizList").innerHTML=`<p class="error">${escapeHtml(error.message)}</p>`;
- el("adminQuizList").innerHTML=(data||[]).map(q=>`<div class="item"><h3>${escapeHtml(q.title)}</h3><p>${escapeHtml(q.subject)} · ${q.is_published?"Published":"Draft"}</p><p class="muted">${dateText(q.starts_at)} — ${dateText(q.ends_at)}</p><div class="actions"><button class="light" onclick="togglePublish('${q.id}',${!q.is_published})">${q.is_published?"Unpublish":"Publish"}</button><button class="danger" onclick="deleteQuiz('${q.id}')">Delete</button></div></div>`).join("")||"<p>No quizzes yet.</p>";
-}
-async function togglePublish(id,value){const {error}=await db.from("quizzes").update({is_published:value}).eq("id",id);if(error)alert(error.message);else loadAdminQuizzes()}
-async function deleteQuiz(id){
- if(!confirm("Kya aap is quiz aur iske questions ko delete karna chahti hain?"))return;
- const {error}=await db.from("quizzes").delete().eq("id",id);if(error)alert(error.message);else loadAdminData();
-}
-async function loadAdminReports(){
- const {data,error}=await db.from("quiz_attempts").select("id,quiz_id,student_id,score,completed_at,profiles(full_name,email),quizzes(title,subject)").order("completed_at",{ascending:false});
- if(error)return el("adminReports").innerHTML=`<p class="error">${escapeHtml(error.message)}</p>`;
- if(!data?.length){el("adminReports").innerHTML="<p>Abhi koi student submission nahi hai.</p>";return}
- el("adminReports").innerHTML=`<div style="overflow-x:auto"><table><thead><tr><th>Student</th><th>Email</th><th>Quiz</th><th>Score</th><th>Submitted</th></tr></thead><tbody>${data.map(a=>`<tr><td>${escapeHtml(a.profiles?.full_name||"Student")}</td><td>${escapeHtml(a.profiles?.email||"")}</td><td>${escapeHtml(a.quizzes?.title||"Quiz")}</td><td>${a.score}</td><td>${dateText(a.completed_at)}</td></tr>`).join("")}</tbody></table></div>`;
-}
-async function uploadResource(){
- if(!isAdmin())return;
- const title=el("resourceTitle").value.trim(),subject=el("resourceSubject").value.trim(),file=el("resourceFile").files[0];
- if(!title||!file)return msg("resourceMsg","Title aur file select karein.","error");
- const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_"),path=`${Date.now()}_${safeName}`;
- msg("resourceMsg","Uploading...");
- const {error:upError}=await db.storage.from(BUCKET).upload(path,file,{upsert:false});
- if(upError)return msg("resourceMsg","Upload error: "+upError.message,"error");
- const {error:rowError}=await db.from("course_resources").insert({title,file_path:path});
- if(rowError){await db.storage.from(BUCKET).remove([path]);return msg("resourceMsg","Database error: "+rowError.message,"error")}
- el("resourceTitle").value="";el("resourceSubject").value="";el("resourceFile").value="";
- msg("resourceMsg","Resource upload ho gaya.","success");loadResources();
-}
-
-async function loadResources(){
-
- 
-async function deleteResource(id,encodedPath){
- if(!confirm("Kya aap yeh resource delete karna chahti hain?"))return;
- const path=decodeURIComponent(encodedPath);
- const {error:rowError}=await db.from("course_resources").delete().eq("id",id);
- if(rowError)return alert(rowError.message);
- const {error:storageError}=await db.storage.from(BUCKET).remove([path]);
- if(storageError)alert("Database se resource delete ho gaya, lekin storage file delete nahi hui: "+storageError.message);
- loadResources();
-}
-
-db.auth.onAuthStateChange((event,session)=>{
- if(event==="PASSWORD_RECOVERY")showAuth("resetPanel");
-});
-(async()=>{
- const {data:{session}}=await db.auth.getSession();
- if(session)await loadDashboard();
- if(location.hash.includes("type=recovery"))showAuth("resetPanel");
- if(getQuestionBoxes().length===0)addQuestion();
-})();
-</script>
-</body>
- </html>
+ const {error}=a
