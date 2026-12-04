@@ -245,26 +245,38 @@ async function loadStudentQuizzes(){
  el("quizList").innerHTML=quizzes.map(q=>{
   const a=attempted.get(q.id),start=q.starts_at?new Date(q.starts_at).getTime():0,end=q.ends_at?new Date(q.ends_at).getTime():Infinity;
   const open=now>=start&&now<=end,status=now<start?"Not started":now>end?"Closed":"Available";
-  const action=a?`<span class="success">Submitted — Score: ${escapeHtml(a.score)}</span>`:open?`<button type="button" onclick="startQuiz('${q.id}')">Start Quiz</button>`:`<span class="muted">${status}</span>`;
+  const action=a?`<span class="success">Submitted — Score: ${escapeHtml(a.score)}</span>`:open?`<button type="button" data-start-quiz="${q.id}">Start Quiz</button>`:`<span class="muted">${status}</span>`;
   return `<div class="item"><h3>${escapeHtml(q.title)}</h3><span class="tag">${escapeHtml(q.subject)}</span><p class="muted">Starts: ${dateText(q.starts_at)}<br>Ends: ${dateText(q.ends_at)}</p>${action}</div>`;
  }).join("");
 }
 async function startQuiz(quizId){
- const {data:quiz,error}=await db.from("quizzes").select("id,title,subject,is_published,starts_at,ends_at").eq("id",quizId).single();
- if(error)return alert(error.message);
- const now=Date.now();if(!quiz.is_published||now<new Date(quiz.starts_at).getTime()||now>new Date(quiz.ends_at).getTime())return alert("Yeh quiz is waqt available nahi hai.");
- const {data:existing,error:attemptError}=await db.from("quiz_attempts").select("id").eq("quiz_id",quizId).eq("student_id",currentUser.id).maybeSingle();
- if(attemptError)return alert(attemptError.message);
- if(existing)return alert("Aap yeh quiz pehle submit kar chuke hain.");
- const {data:questions,error:qError}=await db.from("quiz_questions").select("id,question_text,options").eq("quiz_id",quizId);
- if(qError)return alert(qError.message);if(!questions?.length)return alert("Is quiz mein questions nahi hain.");
- activeQuiz=quiz;activeQuestions=questions;
- el("studentQuizResult").classList.add("hidden");el("takeQuizBox").classList.remove("hidden");
- el("takeQuizBox").innerHTML=`<h3>${escapeHtml(quiz.title)}</h3><p class="muted">${escapeHtml(quiz.subject)}</p>
- <form id="quizAnswerForm" onsubmit="submitQuiz(event)">${questions.map((q,i)=>{
-  const opts=typeof q.options==="string"?JSON.parse(q.options):q.options;
-  return `<div class="question"><strong>${i+1}. ${escapeHtml(q.question_text)}</strong>${["A","B","C","D"].map(k=>`<label class="option"><input type="radio" name="answer_${q.id}" value="${k}" required> ${k}. ${escapeHtml(opts?.[k]??"")}</label>`).join("")}</div>`;
- }).join("")}<button type="submit">Submit Quiz</button></form>`;
+ const box=el("takeQuizBox");
+ box.classList.remove("hidden");
+ box.innerHTML="<p class='notice'>Quiz ke sawalat load ho rahe hain...</p>";
+ try{
+  if(!currentUser)throw new Error("Login session nahi mili. Dobara login karein.");
+  const {data:quiz,error}=await db.from("quizzes").select("id,title,subject,is_published,starts_at,ends_at").eq("id",quizId).single();
+  if(error)throw error;
+  if(!quiz)throw new Error("Quiz record nahi mila.");
+  const now=Date.now();
+  if(!quiz.is_published||now<new Date(quiz.starts_at).getTime()||now>new Date(quiz.ends_at).getTime())throw new Error("Yeh quiz is waqt available nahi hai.");
+  const {data:existing,error:attemptError}=await db.from("quiz_attempts").select("id").eq("quiz_id",quizId).eq("student_id",currentUser.id).maybeSingle();
+  if(attemptError)throw attemptError;
+  if(existing)throw new Error("Aap yeh quiz pehle submit kar chuke hain.");
+  const {data:questions,error:qError}=await db.from("quiz_questions").select("id,question_text,options").eq("quiz_id",quizId);
+  if(qError)throw qError;
+  if(!questions?.length)throw new Error("Is quiz mein questions nahi mile. Admin se questions dobara save karwayein.");
+  activeQuiz=quiz;activeQuestions=questions;
+  el("studentQuizResult").classList.add("hidden");
+  box.innerHTML=`<h3>${escapeHtml(quiz.title)}</h3><p class="muted">${escapeHtml(quiz.subject)}</p>
+   <form id="quizAnswerForm" onsubmit="submitQuiz(event)">${questions.map((q,i)=>{
+    const opts=typeof q.options==="string"?JSON.parse(q.options):q.options;
+    return `<div class="question"><strong>${i+1}. ${escapeHtml(q.question_text)}</strong>${["A","B","C","D"].map(k=>`<label class="option"><input type="radio" name="answer_${q.id}" value="${k}" required> ${k}. ${escapeHtml(opts?.[k]??"")}</label>`).join("")}</div>`;
+   }).join("")}<button type="submit">Submit Quiz</button></form>`;
+  box.scrollIntoView({behavior:"smooth",block:"start"});
+ }catch(err){
+  box.innerHTML=`<p class="error notice">Quiz open nahi hua: ${escapeHtml(err?.message||String(err))}</p><button type="button" class="light" onclick="loadStudentQuizzes()">Back to Quizzes</button>`;
+ }
 }
 async function submitQuiz(event){
  event.preventDefault();if(!activeQuiz||!currentUser)return;
@@ -367,6 +379,18 @@ async function loadResources(){
  }).join("");
 }
 
+// Delegated click handler: Start Quiz remains functional after quiz cards are re-rendered.
+el("quizList").addEventListener("click",function(event){
+ const button=event.target.closest("button[data-start-quiz]");
+ if(!button)return;
+ const quizId=button.getAttribute("data-start-quiz");
+ button.disabled=true;
+ startQuiz(quizId).finally(()=>{button.disabled=false;}).catch(err=>{
+  el("takeQuizBox").classList.remove("hidden");
+  el("takeQuizBox").innerHTML=`<p class="error notice">Unexpected error: ${escapeHtml(err?.message||String(err))}</p>`;
+ });
+});
+
 db.auth.onAuthStateChange((event,session)=>{
  if(event==="PASSWORD_RECOVERY")showAuth("resetPanel");
 });
@@ -379,4 +403,5 @@ db.auth.onAuthStateChange((event,session)=>{
 </script>
 </body>
 </html>
+
 
