@@ -245,7 +245,7 @@ async function loadStudentQuizzes(){
  el("quizList").innerHTML=quizzes.map(q=>{
   const a=attempted.get(q.id),start=q.starts_at?new Date(q.starts_at).getTime():0,end=q.ends_at?new Date(q.ends_at).getTime():Infinity;
   const open=now>=start&&now<=end,status=now<start?"Not started":now>end?"Closed":"Available";
-  const action=a?`<span class="success">Submitted — Score: ${escapeHtml(a.score)}</span>`:open?`<button type="button" data-start-quiz="${q.id}">Start Quiz</button>`:`<span class="muted">${status}</span>`;
+  const action=a?`<span class="success">Submitted — Score: ${escapeHtml(a.score)}</span>`:open?`<button type="button" onclick="startQuiz('${q.id}')">Start Quiz</button>`:`<span class="muted">${status}</span>`;
   return `<div class="item"><h3>${escapeHtml(q.title)}</h3><span class="tag">${escapeHtml(q.subject)}</span><p class="muted">Starts: ${dateText(q.starts_at)}<br>Ends: ${dateText(q.ends_at)}</p>${action}</div>`;
  }).join("");
 }
@@ -253,6 +253,7 @@ async function startQuiz(quizId){
  const box=el("takeQuizBox");
  box.classList.remove("hidden");
  box.innerHTML="<p class='notice'>Quiz ke sawalat load ho rahe hain...</p>";
+ box.scrollIntoView({behavior:"smooth",block:"start"});
  try{
   if(!currentUser)throw new Error("Login session nahi mili. Dobara login karein.");
   const {data:quiz,error}=await db.from("quizzes").select("id,title,subject,is_published,starts_at,ends_at").eq("id",quizId).single();
@@ -275,7 +276,9 @@ async function startQuiz(quizId){
    }).join("")}<button type="submit">Submit Quiz</button></form>`;
   box.scrollIntoView({behavior:"smooth",block:"start"});
  }catch(err){
+  box.classList.remove("hidden");
   box.innerHTML=`<p class="error notice">Quiz open nahi hua: ${escapeHtml(err?.message||String(err))}</p><button type="button" class="light" onclick="loadStudentQuizzes()">Back to Quizzes</button>`;
+  box.scrollIntoView({behavior:"smooth",block:"start"});
  }
 }
 async function submitQuiz(event){
@@ -379,18 +382,6 @@ async function loadResources(){
  }).join("");
 }
 
-// Delegated click handler: Start Quiz remains functional after quiz cards are re-rendered.
-el("quizList").addEventListener("click",function(event){
- const button=event.target.closest("button[data-start-quiz]");
- if(!button)return;
- const quizId=button.getAttribute("data-start-quiz");
- button.disabled=true;
- startQuiz(quizId).finally(()=>{button.disabled=false;}).catch(err=>{
-  el("takeQuizBox").classList.remove("hidden");
-  el("takeQuizBox").innerHTML=`<p class="error notice">Unexpected error: ${escapeHtml(err?.message||String(err))}</p>`;
- });
-});
-
 db.auth.onAuthStateChange((event,session)=>{
  if(event==="PASSWORD_RECOVERY")showAuth("resetPanel");
 });
@@ -403,5 +394,4 @@ db.auth.onAuthStateChange((event,session)=>{
 </script>
 </body>
 </html>
-
 
